@@ -21,13 +21,25 @@ async function connectDB() {
 }
 
 async function connectRedis() {
-  const url = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
-  const client = createClient({
+  const url = process.env.REDIS_URL ? process.env.REDIS_URL.trim() : '';
+  if (!url) {
+    console.log('REDIS_URL is not set, continuing with MongoDB');
+    redisClient = null;
+    return;
+  }
+
+  const clientOptions = {
     url,
     socket: {
       reconnectStrategy: (retries) => (retries > 2 ? false : 500)
     }
-  });
+  };
+
+  if (url.startsWith('rediss://')) {
+    clientOptions.socket.tls = true;
+  }
+
+  const client = createClient(clientOptions);
 
   client.on('error', (error) => {
     console.error('Redis error:', error.message);
@@ -44,7 +56,7 @@ async function connectRedis() {
 }
 
 function getRedisClient() {
-  if (redisClient && redisClient.isOpen) {
+  if (redisClient && redisClient.isOpen && redisClient.isReady) {
     return redisClient;
   }
   return null;
@@ -60,6 +72,8 @@ async function closeRedis() {
     } finally {
       redisClient = null;
     }
+  } else {
+    redisClient = null;
   }
 }
 
