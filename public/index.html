@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Service Booking</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">Smart Service Booking</div>
+      <nav class="nav-links">
+        <button class="nav-btn active" data-section="customer-section">Customer Dashboard</button>
+        <button class="nav-btn" data-section="ai-section">AI Assistant</button>
+        <button class="nav-btn" data-section="admin-section">Admin Dashboard</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="customer-section" class="page-section active">
+      <div class="section-header">
+        <h1>Available Services</h1>
+        <p>Choose a service below or use our AI Assistant to find the right match.</p>
+      </div>
+
+      <div id="services-grid" class="services-grid"></div>
+
+      <div class="two-column-grid">
+        <div class="card" id="booking-card">
+          <h2>Book an Appointment</h2>
+          <form id="booking-form">
+            <div class="form-group">
+              <label for="service-select">Select Service</label>
+              <select id="service-select" required>
+                <option value="">-- Choose a service --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="customer-name">Full Name</label>
+              <input type="text" id="customer-name" placeholder="John Doe" required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="customer-email">Email</label>
+                <input type="email" id="customer-email" placeholder="john@example.com" required />
+              </div>
+              <div class="form-group">
+                <label for="customer-phone">Phone Number</label>
+                <input type="tel" id="customer-phone" placeholder="555-123-4567" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="appointment-date">Date</label>
+                <input type="date" id="appointment-date" required />
+              </div>
+              <div class="form-group">
+                <label for="appointment-time">Time</label>
+                <input type="time" id="appointment-time" required />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="problem-description">Problem Description</label>
+              <textarea id="problem-description" rows="3" placeholder="Briefly describe the issue..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Confirm Booking</button>
+          </form>
+          <div id="booking-message" class="alert hidden"></div>
+        </div>
+
+        <div class="card">
+          <h2>Track Your Booking</h2>
+          <p class="muted-text">Enter your booking ID to check the current status of your appointment.</p>
+          <form id="track-form" class="track-form">
+            <input type="text" id="track-booking-id" placeholder="e.g. SSB-A1B2C3" required />
+            <button type="submit" class="btn btn-secondary">Track</button>
+          </form>
+          <div id="track-result" class="track-result hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ai-section" class="page-section">
+      <div class="section-header">
+        <h1>AI Service Assistant</h1>
+        <p>Describe your issue in plain language and our AI will recommend the best service.</p>
+      </div>
+
+      <div class="card ai-card">
+        <form id="ai-form">
+          <div class="form-group">
+            <label for="ai-problem-input">What problem are you experiencing?</label>
+            <textarea id="ai-problem-input" rows="4" placeholder="Example: My kitchen sink is leaking water underneath the cabinet..." required></textarea>
+          </div>
+          <button type="submit" id="ai-submit-btn" class="btn btn-primary">Get AI Recommendation</button>
+        </form>
+
+        <div id="ai-error" class="alert alert-error hidden"></div>
+
+        <div id="ai-result" class="ai-result hidden">
+          <div class="ai-result-header">
+            <span class="badge badge-blue" id="ai-category"></span>
+          </div>
+          <h3 id="ai-suggested-service"></h3>
+          <p id="ai-explanation"></p>
+          <button type="button" id="book-recommended-btn" class="btn btn-primary">Book Recommended Service</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="admin-section" class="page-section">
+      <div id="admin-login-box" class="card admin-login-card">
+        <h2>Admin Login</h2>
+        <p class="muted-text">Enter the administrator password to manage bookings and services.</p>
+        <form id="admin-login-form">
+          <div class="form-group">
+            <label for="admin-password-input">Admin Password</label>
+            <input type="password" id="admin-password-input" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Login</button>
+        </form>
+        <div id="admin-login-error" class="alert alert-error hidden"></div>
+      </div>
+
+      <div id="admin-dashboard" class="hidden">
+        <div class="admin-header">
+          <div>
+            <h1>Admin Dashboard</h1>
+            <p>Manage customer bookings and available services.</p>
+          </div>
+          <button type="button" id="admin-logout-btn" class="btn btn-outline">Logout</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Total Bookings</span>
+            <span class="stat-value" id="stat-total">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Pending</span>
+            <span class="stat-value text-amber" id="stat-pending">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Confirmed</span>
+            <span class="stat-value text-blue" id="stat-confirmed">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Completed</span>
+            <span class="stat-value text-green" id="stat-completed">0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Customer Bookings</h2>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Customer</th>
+                  <th>Service</th>
+                  <th>Date & Time</th>
+                  <th>Problem</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-bookings-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-column-grid">
+          <div class="card">
+            <h2>Add New Service</h2>
+            <form id="add-service-form">
+              <div class="form-group">
+                <label for="new-service-name">Service Name</label>
+                <input type="text" id="new-service-name" placeholder="e.g. AC Maintenance" required />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="new-service-category">Category</label>
+                  <select id="new-service-category">
+                    <option value="Plumbing">Plumbing</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Cleaning">Cleaning</option>
+                    <option value="Appliance Repair">Appliance Repair</option>
+                    <option value="General Maintenance">General Maintenance</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="new-service-price">Price ($)</label>
+                  <input type="number" id="new-service-price" min="0" step="1" placeholder="70" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="new-service-description">Description</label>
+                <textarea id="new-service-description" rows="3" placeholder="Describe what is included..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary">Add Service</button>
+            </form>
+            <div id="add-service-msg" class="alert hidden"></div>
+          </div>
+
+          <div class="card">
+            <h2>Manage Services</h2>
+            <div id="admin-services-list" class="admin-services-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
