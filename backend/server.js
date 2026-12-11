@@ -10,8 +10,8 @@ async function startServer() {
     await connectDB();
     await connectRedis();
     await seedDefaultServices();
-    server = app.listen(PORT, () => {
-      console.log(`Smart Service Booking running on port ${PORT}`);
+    server = app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Smart Service Booking API running on port ${PORT}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error.message);

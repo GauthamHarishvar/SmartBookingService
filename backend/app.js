@@ -1,5 +1,6 @@
 const express = require('express');
-const path = require('path');
+const cors = require('cors');
+const mongoose = require('mongoose');
 const { GoogleGenAI } = require('@google/genai');
 const Service = require('./models/Service');
 const Booking = require('./models/Booking');
@@ -9,8 +10,39 @@ const app = express();
 const SERVICES_CACHE_KEY = 'services:all';
 const VALID_STATUSES = ['Pending', 'Confirmed', 'Rejected', 'Completed'];
 
+function getAllowedOrigins() {
+  const raw = process.env.FRONTEND_URL || '';
+  return raw
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+function isLocalOrigin(origin) {
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+}
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) {
+        return callback(null, true);
+      }
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+      const allowedOrigins = getAllowedOrigins();
+      if (allowedOrigins.includes(normalizedOrigin)) {
+        return callback(null, true);
+      }
+      if (process.env.NODE_ENV !== 'production' && isLocalOrigin(normalizedOrigin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'x-admin-password']
+  })
+);
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
 
 async function getCachedServices() {
   const redis = getRedisClient();
@@ -67,8 +99,28 @@ function generateBookingId() {
   return `SSB-${randomPart}`;
 }
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
+app.get('/api/health', async (req, res) => {
+  const mongoConnected = mongoose.connection.readyState === 1;
+  const redis = getRedisClient();
+  let redisStatus = 'unavailable';
+
+  if (redis) {
+    try {
+      await redis.ping();
+      redisStatus = 'connected';
+    } catch (error) {
+      redisStatus = 'unavailable';
+    }
+  }
+
+  const statusCode = mongoConnected ? 200 : 503;
+  res.status(statusCode).json({
+    status: mongoConnected ? 'ok' : 'degraded',
+    dependencies: {
+      mongodb: mongoConnected ? 'connected' : 'disconnected',
+      redis: redisStatus
+    }
+  });
 });
 
 app.get('/api/services', async (req, res, next) => {
@@ -300,6 +352,9 @@ app.patch('/api/admin/bookings/:id/status', requireAdmin, async (req, res, next)
 });
 
 app.use((err, req, res, next) => {
+  if (err.message === 'Not allowed by CORS') {
+    return res.status(403).json({ error: 'Origin not allowed by CORS' });
+  }
   console.error('Server error:', err.message);
   res.status(500).json({ error: 'Internal server error' });
 });

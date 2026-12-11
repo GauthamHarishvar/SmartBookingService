@@ -1,3 +1,12 @@
+const API_BASE_URL = (
+  (window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) ||
+  ''
+).replace(/\/+$/, '');
+
+function apiUrl(path) {
+  return `${API_BASE_URL}${path}`;
+}
+
 let services = [];
 let selectedServiceId = '';
 let adminPassword = '';
@@ -66,7 +75,7 @@ function getStatusBadgeClass(status) {
 
 async function loadServices() {
   try {
-    const res = await fetch('/api/services');
+    const res = await fetch(apiUrl('/api/services'));
     services = await res.json();
     renderServices();
     renderServiceOptions();
@@ -154,7 +163,7 @@ bookingForm.addEventListener('submit', async (e) => {
   };
 
   try {
-    const res = await fetch('/api/bookings', {
+    const res = await fetch(apiUrl('/api/bookings'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -195,7 +204,7 @@ trackForm.addEventListener('submit', async (e) => {
   trackResult.textContent = 'Searching...';
 
   try {
-    const res = await fetch(`/api/bookings/track/${encodeURIComponent(bookingId)}`);
+    const res = await fetch(apiUrl(`/api/bookings/track/${encodeURIComponent(bookingId)}`));
     const data = await res.json();
 
     if (!res.ok) {
@@ -228,7 +237,7 @@ aiForm.addEventListener('submit', async (e) => {
   aiSubmitBtn.textContent = 'Analyzing...';
 
   try {
-    const res = await fetch('/api/ai/recommend', {
+    const res = await fetch(apiUrl('/api/ai/recommend'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ description })
@@ -290,7 +299,7 @@ adminLoginForm.addEventListener('submit', async (e) => {
   const password = adminPasswordInput.value;
 
   try {
-    const res = await fetch('/api/admin/login', {
+    const res = await fetch(apiUrl('/api/admin/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password })
@@ -326,7 +335,7 @@ async function loadAdminData() {
 
 async function loadAdminBookings() {
   try {
-    const res = await fetch('/api/admin/bookings', {
+    const res = await fetch(apiUrl('/api/admin/bookings'), {
       headers: { 'x-admin-password': adminPassword }
     });
     if (!res.ok) {
@@ -384,7 +393,7 @@ function renderAdminBookings(bookings) {
 
 async function updateBookingStatus(bookingId, status) {
   try {
-    const res = await fetch(`/api/admin/bookings/${bookingId}/status`, {
+    const res = await fetch(apiUrl(`/api/admin/bookings/${bookingId}/status`), {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -412,7 +421,7 @@ addServiceForm.addEventListener('submit', async (e) => {
   };
 
   try {
-    const res = await fetch('/api/services', {
+    const res = await fetch(apiUrl('/api/services'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -466,7 +475,7 @@ function renderAdminServices() {
 
 async function deleteService(serviceId) {
   try {
-    const res = await fetch(`/api/services/${serviceId}`, {
+    const res = await fetch(apiUrl(`/api/services/${serviceId}`), {
       method: 'DELETE',
       headers: { 'x-admin-password': adminPassword }
     });

@@ -1,4 +1,5 @@
 const request = require('supertest');
+const mongoose = require('mongoose');
 
 jest.mock('./models/Service');
 jest.mock('./models/Booking');
@@ -41,10 +42,59 @@ describe('Smart Service Booking API', () => {
     process.env = ORIGINAL_ENV;
   });
 
-  test('GET /api/health returns ok status', async () => {
+  test('GET /api/health returns ok status when MongoDB is connected', async () => {
+    const originalReadyState = mongoose.connection.readyState;
+    Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+    getRedisClient.mockReturnValue({ ping: jest.fn().mockResolvedValue('PONG') });
+
     const res = await request(app).get('/api/health');
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ status: 'ok' });
+    expect(res.body).toEqual({
+      status: 'ok',
+      dependencies: {
+        mongodb: 'connected',
+        redis: 'connected'
+      }
+    });
+
+    Object.defineProperty(mongoose.connection, 'readyState', { value: originalReadyState, configurable: true });
+  });
+
+  test('GET /api/health returns 503 when MongoDB is disconnected', async () => {
+    const originalReadyState = mongoose.connection.readyState;
+    Object.defineProperty(mongoose.connection, 'readyState', { value: 0, configurable: true });
+    getRedisClient.mockReturnValue(null);
+
+    const res = await request(app).get('/api/health');
+    expect(res.statusCode).toBe(503);
+    expect(res.body).toEqual({
+      status: 'degraded',
+      dependencies: {
+        mongodb: 'disconnected',
+        redis: 'unavailable'
+      }
+    });
+
+    Object.defineProperty(mongoose.connection, 'readyState', { value: originalReadyState, configurable: true });
+  });
+
+  test('CORS allows configured FRONTEND_URL and blocks unknown origins in production', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.FRONTEND_URL = 'https://smart-booking.vercel.app';
+    Service.find.mockReturnValue({
+      sort: jest.fn().mockResolvedValue([])
+    });
+
+    const allowedRes = await request(app)
+      .get('/api/services')
+      .set('Origin', 'https://smart-booking.vercel.app');
+    expect(allowedRes.statusCode).toBe(200);
+    expect(allowedRes.headers['access-control-allow-origin']).toBe('https://smart-booking.vercel.app');
+
+    const blockedRes = await request(app)
+      .get('/api/services')
+      .set('Origin', 'https://malicious.example.com');
+    expect(blockedRes.statusCode).toBe(403);
   });
 
   test('GET /api/services returns services from MongoDB when Redis is unavailable', async () => {
